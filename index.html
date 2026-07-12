@@ -48,6 +48,10 @@
   .ribbon{position:absolute;top:6px;left:-22px;transform:rotate(-40deg);background:#e2557a;color:#fff;font-size:9px;font-weight:700;padding:2px 24px;letter-spacing:0.05em;z-index:1;}
   .qty-badge{position:absolute;bottom:5px;right:5px;background:rgba(0,0,0,0.55);color:var(--gold);font-size:11px;font-weight:700;border-radius:8px;padding:1px 6px;border:1px solid rgba(217,180,92,0.5);z-index:1;}
   .parallel-tag{position:absolute;top:5px;right:5px;background:linear-gradient(135deg,#fff6d8,#d9b45c);color:#3a2a05;font-size:8px;font-weight:800;letter-spacing:0.02em;padding:2px 5px;border-radius:6px;z-index:2;box-shadow:0 1px 3px rgba(0,0,0,0.4);}
+  .fav-btn{position:absolute;bottom:4px;left:4px;z-index:3;width:20px;height:20px;border:none;border-radius:50%;background:rgba(0,0,0,0.45);color:rgba(255,255,255,0.75);font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+  .fav-btn:active{transform:scale(0.9);}
+  .fav-btn.active{color:var(--gold);background:rgba(0,0,0,0.55);}
+  .card-tile.favorited{box-shadow:0 0 0 1px rgba(217,180,92,0.6) inset, 0 0 8px rgba(217,180,92,0.35);}
   .card-info{padding:4px 5px 0;}
   .card-name{margin:0;font-size:10px;font-weight:500;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .card-meta{margin:2px 0 0;font-size:8px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -213,10 +217,11 @@ var CARDS_DATA = [{"set":"第1弾","idol":"天海春香","name":"アテンダン
   }
 
   function cardTileHtml(c){
-    var tileClass = 'card-tile ' + (c.qty > 0 ? 'owned' : 'unowned') + (c.parallel ? ' parallel' : '');
+    var tileClass = 'card-tile ' + (c.qty > 0 ? 'owned' : 'unowned') + (c.parallel ? ' parallel' : '') + (c.favorite ? ' favorited' : '');
     var ribbon = c.qty === 0 ? '<div class="ribbon">未所持</div>' : '';
     var qtyBadge = c.qty > 0 ? '<div class="qty-badge">×' + c.qty + '</div>' : '';
     var parallelTag = c.parallel ? '<div class="parallel-tag">PARALLEL</div>' : '';
+    var favBtn = '<button class="fav-btn' + (c.favorite ? ' active' : '') + '" data-action="toggle-fav" data-id="' + c.id + '">' + (c.favorite ? '★' : '☆') + '</button>';
     var metaBits = [c.idol, c.type].filter(Boolean).join(' • ');
     var metaLine = metaBits ? '<p class="card-meta">' + escapeHtml(metaBits) + '</p>' : '';
     var codeLine = c.code ? '<p class="card-code">' + escapeHtml(c.code) + '</p>' : '';
@@ -226,7 +231,7 @@ var CARDS_DATA = [{"set":"第1弾","idol":"天海春香","name":"アテンダン
     var imgTag = hasImg ? '<img src="' + getImageUrl(c.frontImg) + '" alt="' + escapeHtml(c.name) + '" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';">' : '';
     
     return '<div class="' + tileClass + '" data-id="' + c.id + '">' +
-      '<div class="card-image" data-action="show-card" data-id="' + c.id + '">' + imgTag + placeholder + ribbon + qtyBadge + parallelTag + '</div>' +
+      '<div class="card-image" data-action="show-card" data-id="' + c.id + '">' + imgTag + placeholder + ribbon + qtyBadge + parallelTag + favBtn + '</div>' +
       '<div class="card-info"><p class="card-name">' + escapeHtml(c.name) + '</p>' + metaLine + codeLine + rarity + '</div>' +
       '<div class="qty-row"><button data-action="dec" data-id="' + c.id + '">−</button><span class="qty-num">' + c.qty + '</span><button data-action="inc" data-id="' + c.id + '">＋</button><button class="icon-btn" data-action="copy" data-id="' + c.id + '">⧉</button></div>' +
     '</div>';
@@ -322,6 +327,11 @@ var CARDS_DATA = [{"set":"第1弾","idol":"天海春香","name":"アテンダン
     }
     if (action === 'inc') { changeQty(id, 1); return; }
     if (action === 'dec') { changeQty(id, -1); return; }
+    if (action === 'toggle-fav'){
+      var fc = cards.find(function(x){ return x.id === id; });
+      if (fc){ fc.favorite = !fc.favorite; render(); }
+      return;
+    }
     if (action === 'copy'){
       var cc = cards.find(function(x){ return x.id === id; });
       if (cc){
