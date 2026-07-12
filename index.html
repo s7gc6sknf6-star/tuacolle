@@ -141,8 +141,31 @@ var CARDS_DATA = [{"set":"第1弾","idol":"天海春香","name":"アテンダン
   var UNIT_ALIASES = {'DRAMATIC STARS': ['天道輝','桜庭薫','柏木翼']};
 
   var IMAGE_URL_BASE = 'images/';
+  var STORAGE_KEY = 'tsucolle_state_v1';
   var cards = CARDS_DATA.map(function(c, i){ return Object.assign({id: 'c'+i}, c); });
   var expandedSets = new Set();
+
+  function loadSavedState(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      var saved = JSON.parse(raw);
+      cards.forEach(function(c){
+        var s = saved[c.code];
+        if (!s) return;
+        if (typeof s.qty === 'number') c.qty = s.qty;
+        if (typeof s.favorite === 'boolean') c.favorite = s.favorite;
+      });
+    } catch(e){ /* 保存データが壊れていた場合は無視して初期値のまま */ }
+  }
+
+  function saveState(){
+    try{
+      var out = {};
+      cards.forEach(function(c){ out[c.code] = { qty: c.qty, favorite: c.favorite }; });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(out));
+    } catch(e){ showToast('保存に失敗しました'); }
+  }
   
   function $(sel){ return document.querySelector(sel); }
 
@@ -279,6 +302,7 @@ var CARDS_DATA = [{"set":"第1弾","idol":"天海春香","name":"アテンダン
     var c = cards.find(function(x){ return x.id === id; });
     if (!c) return;
     c.qty = Math.max(0, c.qty + delta);
+    saveState();
     render();
   }
 
@@ -329,7 +353,7 @@ var CARDS_DATA = [{"set":"第1弾","idol":"天海春香","name":"アテンダン
     if (action === 'dec') { changeQty(id, -1); return; }
     if (action === 'toggle-fav'){
       var fc = cards.find(function(x){ return x.id === id; });
-      if (fc){ fc.favorite = !fc.favorite; render(); }
+      if (fc){ fc.favorite = !fc.favorite; saveState(); render(); }
       return;
     }
     if (action === 'copy'){
@@ -353,6 +377,7 @@ var CARDS_DATA = [{"set":"第1弾","idol":"天海春香","name":"アテンダン
   $('#modalClose').addEventListener('click', function(){ $('#modalBackdrop').hidden = true; });
   $('#modalBackdrop').addEventListener('click', function(e){ if (e.target === this) this.hidden = true; });
 
+  loadSavedState();
   initFilters();
   render();
 })();
