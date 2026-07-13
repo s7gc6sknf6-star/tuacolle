@@ -96,6 +96,7 @@
       <option value="all">すべて</option>
       <option value="owned">所持</option>
       <option value="none">未所持</option>
+      <option value="multiple">複数枚(2枚以上)</option>
     </select>
     <select id="filterParallel">
       <option value="">パラレル: すべて</option>
@@ -206,6 +207,7 @@ var CARDS_DATA = [{"set":"第1弾","idol":"天海春香","name":"アテンダン
     if (!idolMatchesFilter(c, idolF)) return false;
     if (statusF === 'owned' && !(c.qty > 0)) return false;
     if (statusF === 'none' && !(c.qty === 0)) return false;
+    if (statusF === 'multiple' && !(c.qty >= 2)) return false;
     if (parallelF === 'parallel' && !c.parallel) return false;
     if (parallelF === 'normal' && c.parallel) return false;
     if (favOnly && !c.favorite) return false;
